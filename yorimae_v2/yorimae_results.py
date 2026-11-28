@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""寄り前マップ 結果のまとめ（v1 2026-11-28）
+"""寄り前マップ 結果のまとめ（v2 2026-11-28 5銘柄）
 MT5（YorimaeTrader）の記録 orders_YYYYMMDD.csv と、その日の計画 plan_YYYYMMDD.txt から、
 サイトの成績（challenge/data.json）と司令塔（hq/data.json）を作り直す。標準ライブラリだけ。
 
 使い方:
-  python3 -I yorimae_results.py --rec 記録フォルダ --hq hq/data.json --ch challenge/data.json [--status trader_status.txt]
-記録フォルダには orders_*.csv と plans/plan_*.txt を入れておく。
+  python3 -I yorimae_results.py --rec 記録フォルダ --hq hq_data.json --ch challenge_data.json
+記録フォルダの中に銘柄キーのフォルダ（nq・nikkei・dow・dax・gold）を作り、それぞれに
+orders_*.csv・plans/plan_*.txt・trader_status.txt を入れておく（MT5の yorimae/<キー>/ と同じ形）。
 """
 import argparse, csv, glob, json, os, re, datetime as dt
 
 J = dt.timezone(dt.timedelta(hours=9))
-SYM = "ナス"          # 司令塔の呼び名
-SYM_CH = "ナスダック"  # 成績ページの呼び名
+# キー：(司令塔の呼び名, 成績ページの呼び名, 開場, 監視開始)
+KEYS = {"nikkei": ("日経", "日経", "08:45", "08:20"), "dax": ("DAX", "DAX", "17:00", "16:20"),
+        "gold": ("金", "ゴールド", "23:30", "21:00"), "dow": ("ダウ", "ダウ", "23:30", "21:00"),
+        "nq": ("ナス", "ナスダック", "23:30", "21:00")}
+ORDER = ["日経", "DAX", "金", "ダウ", "ナス"]
 START = 1000000
 ACC = "C"
 
@@ -45,7 +49,8 @@ def why_of(memo, ev):
     if "利確" in memo: return "利確"
     return "決済"
 
-def build_day(key, plan, rows):
+def build_day(key, plan, rows, sk):
+    SYM, SYM_CH, OPEN, START_T = KEYS[sk]
     cands, items, trades = [], [], []
     for c in plan["cands"]:
         ev = [r for r in rows if r["id"] == c["id"]]
@@ -86,7 +91,7 @@ def build_day(key, plan, rows):
                           "status": "miss" if result == "miss" else "skip", "reason": reason, "acct": {}})
     plan_t = hm(plan.get("cond_from", "")) if plan.get("cond_from") else ""
     hq_day = {"date": dt.datetime.strptime(key, "%Y%m%d").strftime("%Y-%m-%d"),
-              "syms": {SYM: {"open": "23:30", "exp": hm(plan.get("expires", "")) or "01:00", "start": "21:00",
+              "syms": {SYM: {"open": OPEN, "exp": hm(plan.get("expires", "")) or "01:00", "start": START_T,
                              "plan": [plan_t] if plan_t else [], "scalp_plan": [], "scalp_note": "", "publish": [], "cands": cands}}}
     ch_day = {"date": hq_day["date"], "market": SYM_CH, "note": "", "items": items}
     return hq_day, ch_day, trades
@@ -103,25 +108,32 @@ def market_open():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rec", required=True); ap.add_argument("--hq", required=True); ap.add_argument("--ch", required=True)
-    ap.add_argument("--status", default="")
     a = ap.parse_args()
     now = dt.datetime.now(J).strftime("%Y-%m-%d %H:%M")
-    plans = {}
-    for p in glob.glob(os.path.join(a.rec, "plans", "plan_*.txt")):
-        key = re.search(r"plan_(\d{8})", p).group(1); plans[key] = read_plan(p)
-    hq_days, ch_days, trades = [], [], []
-    for key in sorted(plans):
-        op = os.path.join(a.rec, f"orders_{key}.csv")
-        rows = read_orders(op) if os.path.exists(op) else []
-        h, c, t = build_day(key, plans[key], rows)
-        hq_days.append(h); ch_days.append(c); trades += t
-    st = {}
-    if a.status and os.path.exists(a.status):
-        for ln in open(a.status, encoding="utf-8-sig"):
-            if "=" in ln: k, v = ln.strip().split("=", 1); st[k] = v
-    hq = {"updated": now, "start": START, "order": ["ナス"], "accounts": {ACC: "デモ口座"},
-          "challenge": ACC, "site": {"ナス": "nq"}, "days": hq_days[-14:], "trades": trades,
-          "health": {"built": dt.datetime.now(J).timestamp(), "market": market_open(), "trader": st}}
+    hq_by, ch_by, trades, sts = {}, {}, [], {}
+    for sk in KEYS:
+        base = os.path.join(a.rec, sk)
+        if not os.path.isdir(base): continue
+        for p in glob.glob(os.path.join(base, "plans", "plan_*.txt")):
+            key = re.search(r"plan_(\d{8})", p).group(1)
+            op = os.path.join(base, f"orders_{key}.csv")
+            rows = read_orders(op) if os.path.exists(op) else []
+            h, c, t = build_day(key, read_plan(p), rows, sk)
+            hd = hq_by.setdefault(h["date"], {"date": h["date"], "syms": {}}); hd["syms"].update(h["syms"])
+            cd = ch_by.setdefault(c["date"], {"date": c["date"], "market": "", "note": "", "items": []}); cd["items"] += c["items"]
+            trades += t
+        sp = os.path.join(base, "trader_status.txt")
+        if os.path.exists(sp):
+            st = {}
+            for ln in open(sp, encoding="utf-8-sig"):
+                if "=" in ln: k, v = ln.strip().split("=", 1); st[k] = v
+            sts[KEYS[sk][0]] = st
+    hq_days = [hq_by[k] for k in sorted(hq_by)]; ch_days = [ch_by[k] for k in sorted(ch_by)]
+    trades.sort(key=lambda t: (t["date"], t["in"]))
+    hq = {"updated": now, "start": START, "order": ORDER, "accounts": {ACC: "デモ口座"},
+          "challenge": ACC, "site": {"日経": "nikkei", "DAX": "dax", "金": "gold", "ダウ": "dow", "ナス": "nq"},
+          "days": hq_days[-14:], "trades": trades,
+          "health": {"built": dt.datetime.now(J).timestamp(), "market": market_open(), "traders": sts}}
     ch = {"start": START, "updated": now, "challenge_account": ACC, "accounts": {ACC: "デモ口座（100万円）"}, "days": ch_days}
     json.dump(hq, open(a.hq, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(ch, open(a.ch, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

@@ -1,18 +1,22 @@
 //+------------------------------------------------------------------+
-//| YorimaeTrader v1.1 (2026-11-28 LINE追加) 寄り前マップ専用・デモ口座だけ     |
+//| YorimaeTrader v1.2 (2026-11-28 5銘柄・銘柄別フォルダ) 寄り前マップ専用・デモ口座だけ     |
 //| 計画ファイル（MQL5\Files\yorimae\plan.txt）の帯で、5分足のPA      |
 //| （リバーサルロー／リバーサルハイ）を待って逆指値で入る。          |
 //| 損切り3,000円・利確①で半分→建値→利確②・1日の負け上限5%。      |
 //| 約定・決済はCSVに記録し、Discordへ画像付きで送る。                 |
 //+------------------------------------------------------------------+
 #property strict
-#property version "1.10"
+#property version "1.20"
 #include <Trade\Trade.mqh>
 
 input double RiskYen      = 3000;    // 1回の損切り額（円）
 input double DailyLossPct = 5.0;     // 1日の負け上限（残高の％）
 input int    CloseHourJST = 5;       // 強制決済の時刻（日本時間）
+input string Key          = "nq";    // 銘柄キー：nq / nikkei / dow / dax / gold（MQL5\Files\yorimae\<キー>\ を使う）
+input string SymName      = "ナスダック"; // 通知に出す名前
 input long   Magic        = 2611280;
+string Dir(){ return "yorimae\\"+Key+"\\"; }
+bool QueueOwner(){ return Key=="nq"; }   // LINEの送信待ちと「1日の負け上限」のLINEは nq のEAだけが受け持つ
 
 CTrade trade;
 struct Cand {
@@ -38,7 +42,7 @@ string   JSTs(datetime t){ return TimeToString(t,TIME_DATE|TIME_MINUTES); }
 //──────── 記録 ────────
 void Log(string id,string ev,double px,double lot,double sl,double pnl,string memo)
 {
-   string f="yorimae\\orders_"+DayKey()+".csv";
+   string f=Dir()+"orders_"+DayKey()+".csv";
    bool exists=FileIsExist(f);
    int h=FileOpen(f,FILE_READ|FILE_WRITE|FILE_CSV|FILE_ANSI,',');
    if(h==INVALID_HANDLE) return;
@@ -69,7 +73,7 @@ void Discord(string text,bool shot)
    StringToCharArray(part1,tmp,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(tmp,ArraySize(tmp)-1); ArrayCopy(body,tmp,ArraySize(body));
    if(shot)
    {
-      string fn="yorimae\\shot.png";
+      string fn=Dir()+"shot.png";
       ChartRedraw();
       if(ChartScreenShot(0,fn,1280,720,ALIGN_RIGHT))
       {
@@ -132,7 +136,7 @@ void CopyCand(Cand &d,const Cand &s)
 //──────── 計画ファイル ────────
 bool LoadPlan()
 {
-   string f="yorimae\\plan.txt";
+   string f=Dir()+"plan.txt";
    if(!FileIsExist(f)) return false;
    datetime mt=(datetime)FileGetInteger(f,FILE_MODIFY_DATE);
    if(mt==g_planMtime) return true;
@@ -215,8 +219,8 @@ void DayCheck()
    double loss=g_dayStartBal-AccountInfoDouble(ACCOUNT_EQUITY);
    if(!g_haltDay && loss>=g_dayStartBal*DailyLossPct/100.0)
    {
-      g_haltDay=true; Log("-","HALT_DAY",0,0,0,-loss,"1日の負け上限に達した"); LineSend("⚠️寄り前マップ：1日の負け上限（5%）に達したので、今日の売買を止めました。");
-      Discord("⛔【ナスダック｜寄り前マップ】今日の負けが上限（残高の"+DoubleToString(DailyLossPct,0)+"%）に達したので、今日はもう入りません",false);
+      g_haltDay=true; Log("-","HALT_DAY",0,0,0,-loss,"1日の負け上限に達した"); if(QueueOwner()) LineSend("⚠️寄り前マップ：口座全体の1日の負けが上限（5%）に達したので、今日の売買を止めました。");
+      Discord("⛔【"+SymName+"｜寄り前マップ】今日の負けが上限（残高の"+DoubleToString(DailyLossPct,0)+"%）に達したので、今日はもう入りません",false);
       CancelAllPending("1日の負け上限");
    }
 }
@@ -251,11 +255,11 @@ int OnInit()
    return INIT_SUCCEEDED;
 }
 void OnDeinit(const int r){ EventKillTimer(); Log("-","STOP",0,0,0,0,"reason="+IntegerToString(r)); }
-void OnTimer(){ LoadWebhook(); LoadPlan(); DayCheck(); ForceClose(); LineQueue(); Heartbeat(); }
+void OnTimer(){ LoadWebhook(); LoadPlan(); DayCheck(); ForceClose(); if(QueueOwner()) LineQueue(); Heartbeat(); }
 
 void Heartbeat()
 {
-   int h=FileOpen("yorimae\\trader_status.txt",FILE_WRITE|FILE_TXT|FILE_ANSI);
+   int h=FileOpen(Dir()+"trader_status.txt",FILE_WRITE|FILE_TXT|FILE_ANSI);
    if(h==INVALID_HANDLE) return;
    FileWrite(h,"updated_jst="+JSTs(JST()));
    FileWrite(h,"plan_date="+g_date);
@@ -360,14 +364,14 @@ void OnTradeTransaction(const MqlTradeTransaction &tr,const MqlTradeRequest &rq,
       if(k>=0){ C[k].done=true; C[k].pending=0; }
       Log(id,"FILL",px,vol,0,0,"約定");
       string side=(HistoryDealGetInteger(tr.deal,DEAL_TYPE)==DEAL_TYPE_BUY?"買い":"売り");
-      Discord("📈【ナスダック｜寄り前マップ】"+side+id+" エントリー\n約定 "+DoubleToString(px,_Digits)+"／"+DoubleToString(vol,2)+"ロット",true);
+      Discord("📈【"+SymName+"｜寄り前マップ】"+side+id+" エントリー\n約定 "+DoubleToString(px,_Digits)+"／"+DoubleToString(vol,2)+"ロット",true);
    }
    else
    {
       string reason=(HistoryDealGetInteger(tr.deal,DEAL_REASON)==DEAL_REASON_SL?"損切り":(HistoryDealGetInteger(tr.deal,DEAL_REASON)==DEAL_REASON_TP?"利確":"決済"));
       if(k>=0 && reason=="決済" && C[k].tp1Done==false) reason="決済";
       Log(id,"CLOSE",px,vol,0,pnl,reason);
-      Discord((pnl>=0?"✅":"❌")+"【ナスダック｜寄り前マップ】"+id+" "+reason+"\n決済 "+DoubleToString(px,_Digits)+"／損益 "+(pnl>=0?"+":"")+DoubleToString(pnl,0)+"円",true);
+      Discord((pnl>=0?"✅":"❌")+"【"+SymName+"｜寄り前マップ】"+id+" "+reason+"\n決済 "+DoubleToString(px,_Digits)+"／損益 "+(pnl>=0?"+":"")+DoubleToString(pnl,0)+"円",true);
    }
 }
 string FindId(ulong pos,string cm)

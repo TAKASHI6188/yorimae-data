@@ -60,7 +60,7 @@ def draw(d, tf, ids, csvdir, out):
     ax.tick_params(colors="#9aa5b1", labelsize=8); ax.set_xticks([])
     for s in ax.spines.values(): s.set_color("#2a3441")
     ax.yaxis.tick_right(); ax.grid(color="#1c2430", lw=0.5)
-    ax.set_title(f"ナスダック（USTEC）{TFN[tf]}　{d['date']}", color="white", fontproperties=fp, fontsize=13, loc="left")
+    ax.set_title(f"{d["symbol"]}（{ {"ナスダック":"USTEC","日経":"JP225","ダウ":"US30","DAX":"DE30","ゴールド":"XAUUSD"}.get(d["symbol"],"")}）{TFN[tf]}　{d["date"]}", color="white", fontproperties=fp, fontsize=13, loc="left")
     png = os.path.join(out, f"{''.join(ids)}_{tf}.png")
     fig.tight_layout(); fig.savefig(png, facecolor=fig.get_facecolor()); plt.close(fig)
     im = Image.open(png); im.thumbnail((900, 900)); im.save(png[:-4] + ".webp", "WEBP", quality=85); os.remove(png)

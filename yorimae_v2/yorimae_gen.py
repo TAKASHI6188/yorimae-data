@@ -25,15 +25,17 @@ VERSION = "yorimae_gen v2 (2026-11-28・kakutei v1を元に口座100万円へ)"
 J = dt.timezone(dt.timedelta(hours=9))
 
 # 銘柄ごとの決まり（分析ルール本体0・20、X投稿_指示書ルール v5、3口座_計画ファイルの書き方、サイト更新_scenarios形式）
-SYMBOLS = {
-    "日経": dict(plan="JP225", prefix="【日経】", hd="日経225", xtitle="日経225先物 寄り前マップ",
-               tags="#日経225 #日経先物", site="nikkei", exp_hour=0, yen_pt=1.0, margin_lot=344.0, lot_step=1.0),
-    "DAX": dict(plan="DAX", prefix="【DAX】", hd="DAX", xtitle="DAX先物 寄り前マップ",
-                tags="#DAX #ドイツ株", site="dax", exp_hour=0, yen_pt=177.0, margin_lot=22377.0, lot_step=0.01),
+SYMBOLS = {   # 2026-11-28：Exness デモ（円口座）の値。円/pt＝tick_value÷tick_size、証拠金は1ロットのおよその値
+    "日経": dict(plan="JP225", prefix="【日経】", hd="日経225", xtitle="日経225 寄り前マップ",
+               tags="#日経225 #日経平均", site="nikkei", exp_hour=0, yen_pt=1.0, margin_lot=295.0, lot_step=0.01),
+    "DAX": dict(plan="DAX", prefix="【DAX】", hd="DAX", xtitle="DAX 寄り前マップ",
+                tags="#DAX #ドイツ株", site="dax", exp_hour=0, yen_pt=174.5, margin_lot=22250.0, lot_step=0.01),
     "ナスダック": dict(plan="NQ", prefix="【ナスダック】", hd="ナスダック", xtitle="ナスダック 寄り前マップ",
-                  tags="#NQ #ナスダック", site="nq", exp_hour=1, yen_pt=159.6, margin_lot=12249.0, lot_step=0.01),
-    "ダウ": dict(plan="YM", prefix="【ダウ】", hd="ダウ", xtitle="ダウ先物 寄り前マップ",
-               tags="#ダウ #YM", site="dow", exp_hour=1, yen_pt=159.0, margin_lot=20506.0, lot_step=0.01),
+                  tags="#NQ #ナスダック", site="nq", exp_hour=1, yen_pt=159.6, margin_lot=10700.0, lot_step=0.01),
+    "ダウ": dict(plan="YM", prefix="【ダウ】", hd="ダウ", xtitle="ダウ 寄り前マップ",
+               tags="#ダウ #NYダウ", site="dow", exp_hour=1, yen_pt=159.6, margin_lot=20300.0, lot_step=0.01),
+    "ゴールド": dict(plan="XAU", prefix="【ゴールド】", hd="ゴールド", xtitle="ゴールド 寄り前マップ",
+                 tags="#ゴールド #XAUUSD", site="gold", exp_hour=1, yen_pt=15956.0, margin_lot=58300.0, lot_step=0.01),
 }
 RISK_YEN = 3000          # 補足AF項：1回の損切り
 ACCOUNT_YEN = 1000000    # 2026-11-28：新しいデモ口座 100万円
@@ -93,6 +95,10 @@ def calc(c, sym, atr):
     margin = lots * s["margin_lot"]
     loss = RISK_YEN
     capped = False
+    if risk > 0 and lots <= 0 and risk * s["yen_pt"] * s["lot_step"] <= RISK_YEN * 1.1:
+        # ゴールドなど1ロットの値が大きい銘柄：最小ロットで損切りが3,300円以内なら最小ロットにする
+        lots = s["lot_step"]; margin = lots * s["margin_lot"]
+        loss = math.floor(lots * risk * s["yen_pt"]); capped = True
     if margin > ACCOUNT_YEN:  # 本体0【口座】：証拠金が足りなければ最大ロットに下げる
         lots = floor_to(ACCOUNT_YEN / s["margin_lot"], s["lot_step"])
         margin = lots * s["margin_lot"]
@@ -132,7 +138,7 @@ def check(d):
     if d["schema"] != 1:
         r.bad("全体", f"schema が 1 でない（{d['schema']}）")
     if d["symbol"] not in SYMBOLS:
-        r.bad("全体", f"銘柄 {d['symbol']} は未対応（日経・DAX・ナスダック・ダウだけ）")
+        r.bad("全体", f"銘柄 {d['symbol']} は未対応（日経・DAX・ナスダック・ダウ・ゴールドだけ）")
         return r
     try:
         day = dt.datetime.strptime(d["date"], "%Y-%m-%d").replace(tzinfo=J)
