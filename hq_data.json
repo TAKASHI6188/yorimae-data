@@ -1,7 +1,11 @@
 {
- "updated": "2026-11-28 12:16",
+ "updated": "2026-11-28 13:16",
  "start": 1000000,
  "order": [
+  "日経",
+  "DAX",
+  "金",
+  "ダウ",
   "ナス"
  ],
  "accounts": {
@@ -9,23 +13,73 @@
  },
  "challenge": "C",
  "site": {
+  "日経": "nikkei",
+  "DAX": "dax",
+  "金": "gold",
+  "ダウ": "dow",
   "ナス": "nq"
  },
  "days": [],
  "trades": [],
  "health": {
-  "built": 1795835762.624979,
+  "built": 1795839389.916136,
   "market": false,
-  "trader": {
-   "updated_jst": "2026.11.28 11:58",
-   "plan_date": "",
-   "expires": "",
-   "cands": "0",
-   "halt_day": "0",
-   "line": "1",
-   "algo": "1",
-   "webhook": "1",
-   "balance": "1000000"
+  "traders": {
+   "日経": {
+    "updated_jst": "2026.11.28 13:16",
+    "plan_date": "",
+    "expires": "",
+    "cands": "0",
+    "halt_day": "0",
+    "line": "1",
+    "algo": "1",
+    "webhook": "1",
+    "balance": "1000000"
+   },
+   "DAX": {
+    "updated_jst": "2026.11.28 13:16",
+    "plan_date": "",
+    "expires": "",
+    "cands": "0",
+    "halt_day": "0",
+    "line": "1",
+    "algo": "1",
+    "webhook": "1",
+    "balance": "1000000"
+   },
+   "金": {
+    "updated_jst": "2026.11.28 13:16",
+    "plan_date": "",
+    "expires": "",
+    "cands": "0",
+    "halt_day": "0",
+    "line": "1",
+    "algo": "1",
+    "webhook": "1",
+    "balance": "1000000"
+   },
+   "ダウ": {
+    "updated_jst": "2026.11.28 13:16",
+    "plan_date": "",
+    "expires": "",
+    "cands": "0",
+    "halt_day": "0",
+    "line": "1",
+    "algo": "1",
+    "webhook": "1",
+    "balance": "1000000"
+   },
+   "ナス": {
+    "updated_jst": "2026.11.28 13:16",
+    "plan_date": "",
+    "expires": "",
+    "cands": "0",
+    "halt_day": "0",
+    "line": "1",
+    "algo": "1",
+    "webhook": "1",
+    "balance": "1000000"
+   }
   }
  }
 }
