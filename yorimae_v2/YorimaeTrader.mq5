@@ -1,12 +1,12 @@
 //+------------------------------------------------------------------+
-//| YorimaeTrader v1.0 (2026-11-28) 寄り前マップ専用・デモ口座だけ     |
+//| YorimaeTrader v1.1 (2026-11-28 LINE追加) 寄り前マップ専用・デモ口座だけ     |
 //| 計画ファイル（MQL5\Files\yorimae\plan.txt）の帯で、5分足のPA      |
 //| （リバーサルロー／リバーサルハイ）を待って逆指値で入る。          |
 //| 損切り3,000円・利確①で半分→建値→利確②・1日の負け上限5%。      |
 //| 約定・決済はCSVに記録し、Discordへ画像付きで送る。                 |
 //+------------------------------------------------------------------+
 #property strict
-#property version "1.00"
+#property version "1.10"
 #include <Trade\Trade.mqh>
 
 input double RiskYen      = 3000;    // 1回の損切り額（円）
@@ -89,6 +89,35 @@ void Discord(string text,bool shot)
    uchar res[]; string rh;
    int code=WebRequest("POST",g_webhook,"Content-Type: multipart/form-data; boundary="+boundary+"\r\n",8000,body,res,rh);
    if(code<200 || code>=300) Log("-","DISCORD_NG",0,0,0,0,"code="+IntegerToString(code)+" err="+IntegerToString(GetLastError()));
+}
+//──────── LINE（トラブルだけ）────────
+// 鍵：yorimae\line_token.txt。クラウドの予約は yorimae\line_queue.txt（UTF-8）に文を置く → ここで送って消す
+string LineToken()
+{
+   int h=FileOpen("yorimae\\line_token.txt",FILE_READ|FILE_TXT|FILE_ANSI);
+   if(h==INVALID_HANDLE) return "";
+   string t=FileReadString(h); FileClose(h); StringTrimLeft(t); StringTrimRight(t); return t;
+}
+bool LineSend(string text)
+{
+   string tok=LineToken(); if(tok=="") return false;
+   string js="{\"messages\":[{\"type\":\"text\",\"text\":\""+JsonEsc(text)+"\"}]}";
+   uchar body[]; StringToCharArray(js,body,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(body,ArraySize(body)-1);
+   uchar res[]; string rh;
+   int code=WebRequest("POST","https://api.line.me/v2/bot/message/broadcast","Content-Type: application/json\r\nAuthorization: Bearer "+tok+"\r\n",8000,body,res,rh);
+   if(code<200 || code>=300){ Log("-","LINE_NG",0,0,0,0,"code="+IntegerToString(code)+" err="+IntegerToString(GetLastError())); return false; }
+   return true;
+}
+void LineQueue()
+{
+   string f="yorimae\\line_queue.txt";
+   if(!FileIsExist(f)) return;
+   int h=FileOpen(f,FILE_READ|FILE_BIN); if(h==INVALID_HANDLE) return;
+   uchar a[]; FileReadArray(h,a); FileClose(h);
+   string t=CharArrayToString(a,0,WHOLE_ARRAY,CP_UTF8);
+   if(StringLen(t)>0 && StringGetCharacter(t,0)==0xFEFF) t=StringSubstr(t,1);
+   StringTrimLeft(t); StringTrimRight(t);
+   if(t=="" || LineSend(t)) FileDelete(f);
 }
 string JsonEsc(string s){ StringReplace(s,"\\","\\\\"); StringReplace(s,"\"","\\\""); StringReplace(s,"\n","\\n"); return s; }
 
@@ -186,7 +215,7 @@ void DayCheck()
    double loss=g_dayStartBal-AccountInfoDouble(ACCOUNT_EQUITY);
    if(!g_haltDay && loss>=g_dayStartBal*DailyLossPct/100.0)
    {
-      g_haltDay=true; Log("-","HALT_DAY",0,0,0,-loss,"1日の負け上限に達した");
+      g_haltDay=true; Log("-","HALT_DAY",0,0,0,-loss,"1日の負け上限に達した"); LineSend("⚠️寄り前マップ：1日の負け上限（5%）に達したので、今日の売買を止めました。");
       Discord("⛔【ナスダック｜寄り前マップ】今日の負けが上限（残高の"+DoubleToString(DailyLossPct,0)+"%）に達したので、今日はもう入りません",false);
       CancelAllPending("1日の負け上限");
    }
@@ -222,7 +251,7 @@ int OnInit()
    return INIT_SUCCEEDED;
 }
 void OnDeinit(const int r){ EventKillTimer(); Log("-","STOP",0,0,0,0,"reason="+IntegerToString(r)); }
-void OnTimer(){ LoadWebhook(); LoadPlan(); DayCheck(); ForceClose(); Heartbeat(); }
+void OnTimer(){ LoadWebhook(); LoadPlan(); DayCheck(); ForceClose(); LineQueue(); Heartbeat(); }
 
 void Heartbeat()
 {
@@ -233,6 +262,7 @@ void Heartbeat()
    FileWrite(h,"expires="+g_expiresStr);
    FileWrite(h,"cands="+IntegerToString(ArraySize(C)));
    FileWrite(h,"halt_day="+(g_haltDay?"1":"0"));
+   FileWrite(h,"line="+(LineToken()!=""?"1":"0"));
    FileWrite(h,"algo="+(TerminalInfoInteger(TERMINAL_TRADE_ALLOWED)?"1":"0"));
    FileWrite(h,"webhook="+(g_webhook==""?"0":"1"));
    FileWrite(h,"balance="+DoubleToString(AccountInfoDouble(ACCOUNT_BALANCE),0));
