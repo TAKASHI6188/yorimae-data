@@ -1,0 +1,31 @@
+{
+ "updated": "2026-11-28 12:16",
+ "start": 1000000,
+ "order": [
+  "ナス"
+ ],
+ "accounts": {
+  "C": "デモ口座"
+ },
+ "challenge": "C",
+ "site": {
+  "ナス": "nq"
+ },
+ "days": [],
+ "trades": [],
+ "health": {
+  "built": 1795835762.624979,
+  "market": false,
+  "trader": {
+   "updated_jst": "2026.11.28 11:58",
+   "plan_date": "",
+   "expires": "",
+   "cands": "0",
+   "halt_day": "0",
+   "line": "1",
+   "algo": "1",
+   "webhook": "1",
+   "balance": "1000000"
+  }
+ }
+}

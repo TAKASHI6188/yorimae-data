@@ -91,6 +91,15 @@ def build_day(key, plan, rows):
     ch_day = {"date": hq_day["date"], "market": SYM_CH, "note": "", "items": items}
     return hq_day, ch_day, trades
 
+def market_open():
+    """米国株CFDが動いている時間か（日本時間）。土曜7時〜月曜7時は休み"""
+    n = dt.datetime.now(J); wd, h = n.weekday(), n.hour
+    if wd == 5 and h >= 7: return False
+    if wd == 6: return False
+    if wd == 0 and h < 7: return False
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rec", required=True); ap.add_argument("--hq", required=True); ap.add_argument("--ch", required=True)
@@ -112,7 +121,7 @@ def main():
             if "=" in ln: k, v = ln.strip().split("=", 1); st[k] = v
     hq = {"updated": now, "start": START, "order": ["ナス"], "accounts": {ACC: "デモ口座"},
           "challenge": ACC, "site": {"ナス": "nq"}, "days": hq_days[-14:], "trades": trades,
-          "health": {"built": dt.datetime.now(J).timestamp(), "market": True, "trader": st}}
+          "health": {"built": dt.datetime.now(J).timestamp(), "market": market_open(), "trader": st}}
     ch = {"start": START, "updated": now, "challenge_account": ACC, "accounts": {ACC: "デモ口座（100万円）"}, "days": ch_days}
     json.dump(hq, open(a.hq, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(ch, open(a.ch, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
