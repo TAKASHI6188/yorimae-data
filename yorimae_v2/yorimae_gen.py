@@ -30,7 +30,7 @@ SYMBOLS = {
                tags="#日経225 #日経先物", site="nikkei", exp_hour=0, yen_pt=1.0, margin_lot=344.0, lot_step=1.0),
     "DAX": dict(plan="DAX", prefix="【DAX】", hd="DAX", xtitle="DAX先物 寄り前マップ",
                 tags="#DAX #ドイツ株", site="dax", exp_hour=0, yen_pt=177.0, margin_lot=22377.0, lot_step=0.01),
-    "ナスダック": dict(plan="NQ", prefix="【ナスダック】", hd="ナスダック", xtitle="ナスダック先物 寄り前マップ",
+    "ナスダック": dict(plan="NQ", prefix="【ナスダック】", hd="ナスダック", xtitle="ナスダック 寄り前マップ",
                   tags="#NQ #ナスダック", site="nq", exp_hour=1, yen_pt=159.6, margin_lot=12249.0, lot_step=0.01),
     "ダウ": dict(plan="YM", prefix="【ダウ】", hd="ダウ", xtitle="ダウ先物 寄り前マップ",
                tags="#ダウ #YM", site="dow", exp_hour=1, yen_pt=159.0, margin_lot=20506.0, lot_step=0.01),

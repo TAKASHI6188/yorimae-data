@@ -36,15 +36,23 @@ def draw(d, tf, ids, csvdir, out):
         ax.add_patch(plt.Rectangle((i - 0.35, min(o, c)), 0.7, max(abs(c - o), 1e-6), color=col))
     x1 = len(bars) + 12
     lo_all = min(b[3] for b in bars); hi_all = max(b[2] for b in bars)
+    def xi(org):  # 起点（日本時間 "YYYY-MM-DD HH:MM"）の足の番号
+        try:
+            ts = dt.datetime.strptime(org, "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone(dt.timedelta(hours=9))).timestamp()
+        except Exception:
+            return len(bars) * 0.55
+        k = [i for i, b in enumerate(bars) if b[0] <= ts]
+        return k[-1] if k else 0
     for c in d["candidates"]:
         if c["id"] not in ids: continue
+        x0 = xi(c.get("org", ""))
         sell = c["side"] == "sell"
         col = "#ef5350" if sell else "#26a69a"
-        ax.add_patch(plt.Rectangle((len(bars) * 0.55, c["lo"]), x1 - len(bars) * 0.55, c["hi"] - c["lo"], color=col, alpha=0.35))
+        ax.add_patch(plt.Rectangle((x0, c["lo"]), x1 - x0, c["hi"] - c["lo"], color=col, alpha=0.35))
         ax.text(x1, (c["lo"] + c["hi"]) / 2, ("売" if sell else "買") + c["id"], color="white", va="center", fontproperties=fp, fontsize=12)
         names = ["利確①", "利確②"] if len(c["targets"]) == 2 else ["利確"]
         for t, nm in zip(c["targets"], names):
-            ax.hlines(t["price"], len(bars) * 0.55, x1, colors="#f6c344", linestyles="dotted", lw=1)
+            ax.hlines(t["price"], xi(t.get("org", "")), x1, colors="#f6c344", linestyles="dotted", lw=1)
             ax.text(x1, t["price"], c["id"] + nm, color="#f6c344", va="center", fontproperties=fp, fontsize=9)
         lo_all = min(lo_all, c["lo"], *[t["price"] for t in c["targets"]]); hi_all = max(hi_all, c["hi"], *[t["price"] for t in c["targets"]])
     pad = (hi_all - lo_all) * 0.05
