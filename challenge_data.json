@@ -1,6 +1,6 @@
 {
  "start": 1000000,
- "updated": "2026-11-30 09:27",
+ "updated": "2026-11-30 23:24",
  "challenge_account": "C",
  "accounts": {
   "C": "デモ口座（100万円）"
@@ -24,6 +24,60 @@
      "sym": "日経",
      "kind": "通常",
      "label": "B",
+     "side": "売り",
+     "status": "skip",
+     "reason": "15分足の終値で60233.0上抜け",
+     "acct": {}
+    },
+    {
+     "sym": "DAX",
+     "kind": "通常",
+     "label": "A",
+     "side": "買い",
+     "status": "skip",
+     "reason": "入る形が出ず",
+     "acct": {}
+    },
+    {
+     "sym": "DAX",
+     "kind": "通常",
+     "label": "B",
+     "side": "売り",
+     "status": "miss",
+     "reason": "未到達",
+     "acct": {}
+    },
+    {
+     "sym": "ゴールド",
+     "kind": "通常",
+     "label": "A",
+     "side": "売り",
+     "status": "miss",
+     "reason": "未到達",
+     "acct": {}
+    },
+    {
+     "sym": "ダウ",
+     "kind": "通常",
+     "label": "A",
+     "side": "買い",
+     "status": "miss",
+     "reason": "未到達",
+     "acct": {}
+    },
+    {
+     "sym": "ダウ",
+     "kind": "通常",
+     "label": "B",
+     "side": "買い",
+     "status": "miss",
+     "reason": "未到達",
+     "acct": {}
+    },
+    {
+     "sym": "ナスダック",
+     "kind": "通常",
+     "label": "A",
      "side": "売り",
      "status": "miss",
      "reason": "未到達",
