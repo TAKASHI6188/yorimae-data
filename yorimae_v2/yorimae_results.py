@@ -34,11 +34,11 @@ def read_plan(path):
     return d
 
 def read_orders(path):
-    rows = []
-    with open(path, encoding="utf-8-sig", errors="replace") as f:
-        for r in csv.DictReader(f):
-            rows.append(r)
-    return rows
+    # EAはWindowsの文字コード（cp932）で書くことがある
+    raw = open(path, "rb").read()
+    try: txt = raw.decode("utf-8-sig")
+    except UnicodeDecodeError: txt = raw.decode("cp932", errors="replace")
+    return list(csv.DictReader(txt.splitlines()))
 
 def hm(s):
     m = re.search(r"(\d{2}):(\d{2})", s.split(" ")[-1] if " " in s else s)
@@ -130,7 +130,7 @@ def main():
             sts[KEYS[sk][0]] = st
     hq_days = [hq_by[k] for k in sorted(hq_by)]; ch_days = [ch_by[k] for k in sorted(ch_by)]
     trades.sort(key=lambda t: (t["date"], t["in"]))
-    hq = {"updated": now, "start": START, "order": ORDER, "accounts": {ACC: "デモ口座"},
+    hq = {"updated": now, "checked": now, "start": START, "order": ORDER, "accounts": {ACC: "デモ口座"},
           "challenge": ACC, "site": {"日経": "nikkei", "DAX": "dax", "金": "gold", "ダウ": "dow", "ナス": "nq"},
           "days": hq_days[-14:], "trades": trades,
           "health": {"built": dt.datetime.now(J).timestamp(), "market": market_open(), "traders": sts}}

@@ -1,5 +1,6 @@
 {
- "updated": "2026-11-28 13:16",
+ "updated": "2026-11-30 09:27",
+ "checked": "2026-11-30 09:27",
  "start": 1000000,
  "order": [
   "日経",
@@ -19,17 +20,54 @@
   "ダウ": "dow",
   "ナス": "nq"
  },
- "days": [],
+ "days": [
+  {
+   "date": "2026-11-30",
+   "syms": {
+    "日経": {
+     "open": "08:45",
+     "exp": "00:00",
+     "start": "08:20",
+     "plan": [
+      "08:05"
+     ],
+     "scalp_plan": [],
+     "scalp_note": "",
+     "publish": [],
+     "cands": [
+      {
+       "kind": "通常",
+       "name": "売りA",
+       "band": "59121〜59301",
+       "reach": "08:05",
+       "result": "skip",
+       "reason": "15分足の終値で59301.0上抜け",
+       "entries": []
+      },
+      {
+       "kind": "通常",
+       "name": "売りB",
+       "band": "60053〜60233",
+       "reach": "",
+       "result": "miss",
+       "reason": "未到達",
+       "entries": []
+      }
+     ]
+    }
+   }
+  }
+ ],
  "trades": [],
  "health": {
-  "built": 1795839389.916136,
-  "market": false,
+  "built": 1795998453.179346,
+  "market": true,
   "traders": {
    "日経": {
-    "updated_jst": "2026.11.28 13:16",
-    "plan_date": "",
-    "expires": "",
-    "cands": "0",
+    "updated_jst": "2026.11.30 09:25",
+    "plan_date": "2026-11-30",
+    "expires": "2026-12-01 00:00",
+    "cands": "2",
     "halt_day": "0",
     "line": "1",
     "algo": "1",
@@ -37,7 +75,7 @@
     "balance": "1000000"
    },
    "DAX": {
-    "updated_jst": "2026.11.28 13:16",
+    "updated_jst": "2026.11.30 09:25",
     "plan_date": "",
     "expires": "",
     "cands": "0",
@@ -48,7 +86,7 @@
     "balance": "1000000"
    },
    "金": {
-    "updated_jst": "2026.11.28 13:16",
+    "updated_jst": "2026.11.30 09:25",
     "plan_date": "",
     "expires": "",
     "cands": "0",
@@ -59,7 +97,7 @@
     "balance": "1000000"
    },
    "ダウ": {
-    "updated_jst": "2026.11.28 13:16",
+    "updated_jst": "2026.11.30 09:25",
     "plan_date": "",
     "expires": "",
     "cands": "0",
@@ -70,7 +108,7 @@
     "balance": "1000000"
    },
    "ナス": {
-    "updated_jst": "2026.11.28 13:16",
+    "updated_jst": "2026.11.30 09:25",
     "plan_date": "",
     "expires": "",
     "cands": "0",
