@@ -395,6 +395,45 @@ def build_x(d):
     return "\n".join(out) + "\n"
 
 
+# ───────── X 投稿文（短い版。2026-11-30：X無料は全角140字＝280の重さまで。長い版は文字数オーバーで投稿できなかった） ─────────
+def x_weight(t):
+    import unicodedata
+    w = 0
+    for ch in t:
+        o = ord(ch)
+        w += 1 if (o <= 0x10FF or 0x2000 <= o <= 0x200D or 0x2010 <= o <= 0x201F or 0x2032 <= o <= 0x2037) else 2
+    return w
+
+def build_x_short(d):
+    s = SYMBOLS[d["symbol"]]
+    day = dt.datetime.strptime(d["date"], "%Y-%m-%d")
+    url = f"https://yorimae.vercel.app/{s['site']}/"
+    title = f"【{s['hd']}】寄り前マップ {day.month}/{day.day}（{WD[day.weekday()]}）"
+    cands = d["candidates"]
+    if not cands:
+        body = [title, "今日は見送り", url, s["tags"]]
+        return "\n".join(body) + "\n"
+    sides = {c["side"] for c in cands}
+    act = "戻り売り" if sides == {"sell"} else "押し目買い" if sides == {"buy"} else "上は売り・下は買い"
+    lines = [title, f"向き：{d['muki']}→{act}"]
+    for c in cands:
+        sd = "売り" if c["side"] == "sell" else "買い"
+        tp = "・".join(fmt(t["price"]) for t in c["targets"])
+        lines.append(f"{sd}{c['id']} {fmt(c['lo'])}〜{fmt(c['hi'])} 損切{fmt(c['stop'])} 利確{tp}")
+    tail = ["詳しくは地図で👇", url]
+    for tags in (s["tags"], ""):
+        t = "\n".join(lines + tail + ([tags] if tags else [])) + "\n"
+        if x_weight(t) <= 280:
+            return t
+    # まだ長いときは、候補を前から入る分だけ
+    while len(lines) > 2:
+        lines.pop()
+        t = "\n".join(lines + ["ほかの候補は地図で👇", url]) + "\n"
+        if x_weight(t) <= 280:
+            return t
+    return "\n".join([title, url]) + "\n"
+
+
 # ───────── サイトの scenarios.json（サイト更新_scenarios形式） ─────────
 def build_site(d):
     out = {"_date": d["date"], "_atr": "", "_yenNote": YEN_NOTE,
@@ -688,7 +727,8 @@ def build_all(d, sample):
     day = dt.datetime.strptime(d["date"], "%Y-%m-%d")
     mmdd = f"{day.month:02d}-{day.day:02d}"
     files = {}
-    files[f"{d['symbol']}_{d['date']}_X投稿.txt"] = build_x(d)
+    files[f"{d['symbol']}_{d['date']}_X投稿.txt"] = build_x_short(d)
+    files[f"{d['symbol']}_{d['date']}_X投稿_長い版.txt"] = build_x(d)
     files[f"{s['site']}/scenarios.json"] = json.dumps(build_site(d), ensure_ascii=False, indent=2) + "\n"
     if d["candidates"]:
         files[f"{d['symbol']}_{d['date']}_通常.txt"] = build_plan(d)
