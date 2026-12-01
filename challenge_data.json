@@ -1,6 +1,6 @@
 {
  "start": 1000000,
- "updated": "2026-12-01 11:16",
+ "updated": "2026-12-01 23:24",
  "challenge_account": "C",
  "accounts": {
   "C": "デモ口座（100万円）"
@@ -105,6 +105,24 @@
        "why": "損切り"
       }
      }
+    },
+    {
+     "sym": "ナスダック",
+     "kind": "通常",
+     "label": "A",
+     "side": "売り",
+     "status": "miss",
+     "reason": "中止：15分足の終値で27150.00上抜け",
+     "acct": {}
+    },
+    {
+     "sym": "ナスダック",
+     "kind": "通常",
+     "label": "B",
+     "side": "買い",
+     "status": "miss",
+     "reason": "未到達",
+     "acct": {}
     }
    ]
   }
