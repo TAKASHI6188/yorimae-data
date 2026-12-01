@@ -1,12 +1,12 @@
 //+------------------------------------------------------------------+
-//| YorimaeTrader v1.2 (2026-11-28 5銘柄・銘柄別フォルダ) 寄り前マップ専用・デモ口座だけ     |
+//| YorimaeTrader v1.3 (2026-12-01 サイト用ファイルをGitHubへ送る) 寄り前マップ専用・デモ口座だけ |
 //| 計画ファイル（MQL5\Files\yorimae\plan.txt）の帯で、5分足のPA      |
 //| （リバーサルロー／リバーサルハイ）を待って逆指値で入る。          |
 //| 損切り3,000円・利確①で半分→建値→利確②・1日の負け上限5%。      |
 //| 約定・決済はCSVに記録し、Discordへ画像付きで送る。                 |
 //+------------------------------------------------------------------+
 #property strict
-#property version "1.20"
+#property version "1.30"
 #include <Trade\Trade.mqh>
 
 input double RiskYen      = 3000;    // 1回の損切り額（円）
@@ -122,6 +122,85 @@ void LineQueue()
    if(StringLen(t)>0 && StringGetCharacter(t,0)==0xFEFF) t=StringSubstr(t,1);
    StringTrimLeft(t); StringTrimRight(t);
    if(t=="" || LineSend(t)) FileDelete(f);
+}
+
+//──────── GitHub（サイトのデータ置き場 yorimae-data へ送る。nq のEAだけ）────────
+// 予約は yorimae\publish\ にファイルと list.txt（1行＝「ファイル名|リポジトリ内の場所」UTF-8）を置く。
+// ここで1つずつ GitHub に上書きし、全部送れたら消す。結果は yorimae\publish_result.txt。鍵は yorimae\github_token.txt
+datetime g_pubNext=0;
+string GhToken()
+{
+   int h=FileOpen("yorimae\\github_token.txt",FILE_READ|FILE_TXT|FILE_ANSI);
+   if(h==INVALID_HANDLE) return "";
+   string t=FileReadString(h); FileClose(h); StringTrimLeft(t); StringTrimRight(t); return t;
+}
+string GhSha(string tok,string path)
+{
+   uchar body[]; uchar res[]; string rh;
+   string hd="Authorization: Bearer "+tok+"\r\nAccept: application/vnd.github+json\r\nUser-Agent: yorimae-mt5\r\n";
+   int code=WebRequest("GET","https://api.github.com/repos/TAKASHI6188/yorimae-data/contents/"+path+"?ref=main",hd,15000,body,res,rh);
+   if(code!=200) return "";
+   string js=CharArrayToString(res,0,WHOLE_ARRAY,CP_UTF8);
+   int i=StringFind(js,"\"sha\":\""); if(i<0) return "";
+   i+=7; int j=StringFind(js,"\"",i); if(j<0) return "";
+   return StringSubstr(js,i,j-i);
+}
+int GhPut(string tok,string path,uchar &data[])
+{
+   uchar b64[], key[];
+   if(CryptEncode(CRYPT_BASE64,data,key,b64)<=0 && ArraySize(data)>0) return -2;
+   string c=CharArrayToString(b64,0,WHOLE_ARRAY,CP_ACP);
+   StringReplace(c,"\r",""); StringReplace(c,"\n","");
+   string sha=GhSha(tok,path);
+   string js="{\"message\":\"MT5から公開 "+path+"\",\"branch\":\"main\",\"content\":\""+c+"\""+(sha!=""?",\"sha\":\""+sha+"\"":"")+"}";
+   uchar body[]; StringToCharArray(js,body,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(body,ArraySize(body)-1);
+   uchar res[]; string rh;
+   string hd="Authorization: Bearer "+tok+"\r\nAccept: application/vnd.github+json\r\nUser-Agent: yorimae-mt5\r\nContent-Type: application/json\r\n";
+   int code=WebRequest("PUT","https://api.github.com/repos/TAKASHI6188/yorimae-data/contents/"+path,hd,20000,body,res,rh);
+   if(code==409 || code==422){ Sleep(1500); sha=GhSha(tok,path);   // 古いshaのときはもう1回
+      js="{\"message\":\"MT5から公開 "+path+"\",\"branch\":\"main\",\"content\":\""+c+"\""+(sha!=""?",\"sha\":\""+sha+"\"":"")+"}";
+      StringToCharArray(js,body,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(body,ArraySize(body)-1);
+      code=WebRequest("PUT","https://api.github.com/repos/TAKASHI6188/yorimae-data/contents/"+path,hd,20000,body,res,rh); }
+   return code;
+}
+void PubResult(string t)
+{
+   int h=FileOpen("yorimae\\publish_result.txt",FILE_WRITE|FILE_TXT|FILE_ANSI);
+   if(h!=INVALID_HANDLE){ FileWrite(h,JSTs(JST())+" "+t); FileClose(h); }
+}
+void Publish()
+{
+   string lf="yorimae\\publish\\list.txt";
+   if(!FileIsExist(lf) || TimeLocal()<g_pubNext) return;
+   string tok=GhToken(); if(tok==""){ PubResult("NG 鍵なし"); g_pubNext=TimeLocal()+600; return; }
+   int h=FileOpen(lf,FILE_READ|FILE_BIN); if(h==INVALID_HANDLE) return;
+   uchar a[]; FileReadArray(h,a); FileClose(h);
+   string t=CharArrayToString(a,0,WHOLE_ARRAY,CP_UTF8);
+   if(StringLen(t)>0 && StringGetCharacter(t,0)==0xFEFF) t=StringSubstr(t,1);
+   StringReplace(t,"\r","");
+   string lines[]; int n=StringSplit(t,'\n',lines);
+   int ok=0, ng=0; string err="", left="";
+   for(int k=0;k<n;k++)
+   {
+      string ln=lines[k]; StringTrimLeft(ln); StringTrimRight(ln); if(ln=="") continue;
+      string p[]; if(StringSplit(ln,'|',p)!=2){ ng++; err+=" 形式:"+ln; continue; }
+      string local="yorimae\\publish\\"+p[0], path=p[1];
+      int fh=FileOpen(local,FILE_READ|FILE_BIN);
+      if(fh==INVALID_HANDLE){ ng++; err+=" ない:"+p[0]; continue; }
+      uchar d[]; FileReadArray(fh,d); FileClose(fh);
+      int code=GhPut(tok,path,d);
+      if(code==200 || code==201){ ok++; FileDelete(local); }
+      else { ng++; err+=" "+path+"="+IntegerToString(code)+"/"+IntegerToString(GetLastError()); left+=ln+"\n"; }
+   }
+   if(ng==0){ FileDelete(lf); PubResult("OK "+IntegerToString(ok)+"件"); }
+   else
+   {
+      int wh=FileOpen(lf,FILE_WRITE|FILE_BIN);
+      if(wh!=INVALID_HANDLE){ uchar o[]; StringToCharArray(left,o,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(o,(int)MathMax(0,ArraySize(o)-1)); FileWriteArray(wh,o); FileClose(wh); }
+      PubResult("NG 送れた"+IntegerToString(ok)+"件・失敗"+IntegerToString(ng)+"件"+err);
+      Log("-","PUBLISH_NG",0,0,0,0,err);
+      g_pubNext=TimeLocal()+300;
+   }
 }
 string JsonEsc(string s){ StringReplace(s,"\\","\\\\"); StringReplace(s,"\"","\\\""); StringReplace(s,"\n","\\n"); return s; }
 
@@ -255,7 +334,7 @@ int OnInit()
    return INIT_SUCCEEDED;
 }
 void OnDeinit(const int r){ EventKillTimer(); Log("-","STOP",0,0,0,0,"reason="+IntegerToString(r)); }
-void OnTimer(){ LoadWebhook(); LoadPlan(); DayCheck(); ForceClose(); if(QueueOwner()) LineQueue(); Heartbeat(); }
+void OnTimer(){ LoadWebhook(); LoadPlan(); DayCheck(); ForceClose(); if(QueueOwner()){ LineQueue(); Publish(); } Heartbeat(); }
 
 void Heartbeat()
 {
@@ -267,6 +346,7 @@ void Heartbeat()
    FileWrite(h,"cands="+IntegerToString(ArraySize(C)));
    FileWrite(h,"halt_day="+(g_haltDay?"1":"0"));
    FileWrite(h,"line="+(LineToken()!=""?"1":"0"));
+   if(QueueOwner()) FileWrite(h,"github="+(GhToken()!=""?"1":"0"));
    FileWrite(h,"algo="+(TerminalInfoInteger(TERMINAL_TRADE_ALLOWED)?"1":"0"));
    FileWrite(h,"webhook="+(g_webhook==""?"0":"1"));
    FileWrite(h,"balance="+DoubleToString(AccountInfoDouble(ACCOUNT_BALANCE),0));
