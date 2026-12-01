@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-01 11:16",
- "checked": "2026-12-01 11:16",
+ "updated": "2026-12-01 23:24",
+ "checked": "2026-12-01 23:24",
  "start": 1000000,
  "order": [
   "日経",
@@ -200,6 +200,37 @@
        ]
       }
      ]
+    },
+    "ナス": {
+     "open": "23:30",
+     "exp": "01:00",
+     "start": "21:00",
+     "plan": [
+      "20:00"
+     ],
+     "scalp_plan": [],
+     "scalp_note": "",
+     "publish": [],
+     "cands": [
+      {
+       "kind": "通常",
+       "name": "売りA",
+       "band": "27736〜27787",
+       "reach": "",
+       "result": "miss",
+       "reason": "中止：15分足の終値で27150.00上抜け",
+       "entries": []
+      },
+      {
+       "kind": "通常",
+       "name": "買いB",
+       "band": "26843〜26920",
+       "reach": "",
+       "result": "miss",
+       "reason": "未到達",
+       "entries": []
+      }
+     ]
     }
    }
   }
@@ -218,11 +249,11 @@
   }
  ],
  "health": {
-  "built": 1796091416.402901,
+  "built": 1796135055.249549,
   "market": true,
   "traders": {
    "日経": {
-    "updated_jst": "2026.12.01 11:16",
+    "updated_jst": "2026.12.01 23:23",
     "plan_date": "2026-12-01",
     "expires": "2026-12-02 00:00",
     "cands": "1",
@@ -233,29 +264,29 @@
     "balance": "996482"
    },
    "DAX": {
-    "updated_jst": "2026.12.01 11:16",
+    "updated_jst": "2026.12.01 23:24",
     "plan_date": "2026-11-30",
     "expires": "2026-12-01 00:00",
     "cands": "2",
     "halt_day": "0",
-    "line": "0",
+    "line": "1",
     "algo": "1",
     "webhook": "1",
     "balance": "996482"
    },
    "金": {
-    "updated_jst": "2026.12.01 11:16",
+    "updated_jst": "2026.12.01 23:24",
     "plan_date": "2026-11-30",
     "expires": "2026-12-01 01:00",
     "cands": "1",
     "halt_day": "0",
     "line": "1",
     "algo": "1",
-    "webhook": "0",
+    "webhook": "1",
     "balance": "996482"
    },
    "ダウ": {
-    "updated_jst": "2026.12.01 11:16",
+    "updated_jst": "2026.12.01 23:23",
     "plan_date": "2026-11-30",
     "expires": "2026-12-01 01:00",
     "cands": "2",
@@ -266,10 +297,10 @@
     "balance": "996482"
    },
    "ナス": {
-    "updated_jst": "2026.12.01 11:16",
-    "plan_date": "2026-11-30",
-    "expires": "2026-12-01 01:00",
-    "cands": "1",
+    "updated_jst": "2026.12.01 23:23",
+    "plan_date": "2026-12-01",
+    "expires": "2026-12-02 01:00",
+    "cands": "2",
     "halt_day": "0",
     "line": "1",
     "github": "1",
