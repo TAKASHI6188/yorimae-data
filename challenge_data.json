@@ -1,6 +1,6 @@
 {
  "start": 1000000,
- "updated": "2026-11-30 23:24",
+ "updated": "2026-12-01 11:16",
  "challenge_account": "C",
  "accounts": {
   "C": "デモ口座（100万円）"
@@ -35,7 +35,7 @@
      "label": "A",
      "side": "買い",
      "status": "skip",
-     "reason": "入る形が出ず",
+     "reason": "15分足の終値で25410.0割れ",
      "acct": {}
     },
     {
@@ -70,8 +70,8 @@
      "kind": "通常",
      "label": "B",
      "side": "買い",
-     "status": "miss",
-     "reason": "未到達",
+     "status": "skip",
+     "reason": "入る形が出ず",
      "acct": {}
     },
     {
@@ -80,8 +80,31 @@
      "label": "A",
      "side": "売り",
      "status": "miss",
-     "reason": "未到達",
+     "reason": "中止：15分足の終値で27150.00上抜け",
      "acct": {}
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "market": "",
+   "note": "",
+   "items": [
+    {
+     "sym": "日経",
+     "kind": "通常",
+     "label": "A",
+     "side": "売り",
+     "status": "trade",
+     "reason": "",
+     "nth": 1,
+     "acct": {
+      "C": {
+       "result": "lose",
+       "yen": -3518,
+       "why": "損切り"
+      }
+     }
     }
    ]
   }

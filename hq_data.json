@@ -1,6 +1,6 @@
 {
- "updated": "2026-11-30 23:24",
- "checked": "2026-11-30 23:24",
+ "updated": "2026-12-01 11:16",
+ "checked": "2026-12-01 11:16",
  "start": 1000000,
  "order": [
   "日経",
@@ -72,7 +72,7 @@
        "band": "25446〜25464",
        "reach": "18:45",
        "result": "skip",
-       "reason": "入る形が出ず",
+       "reason": "15分足の終値で25410.0割れ",
        "entries": []
       },
       {
@@ -132,9 +132,9 @@
        "kind": "通常",
        "name": "買いB",
        "band": "50751〜50802",
-       "reach": "",
-       "result": "miss",
-       "reason": "未到達",
+       "reach": "00:35",
+       "result": "skip",
+       "reason": "入る形が出ず",
        "entries": []
       }
      ]
@@ -156,54 +156,106 @@
        "band": "27115〜27139",
        "reach": "",
        "result": "miss",
-       "reason": "未到達",
+       "reason": "中止：15分足の終値で27150.00上抜け",
        "entries": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-01",
+   "syms": {
+    "日経": {
+     "open": "08:45",
+     "exp": "00:00",
+     "start": "08:20",
+     "plan": [
+      "08:05"
+     ],
+     "scalp_plan": [],
+     "scalp_note": "",
+     "publish": [],
+     "cands": [
+      {
+       "kind": "通常",
+       "name": "売りA",
+       "band": "60053〜60233",
+       "reach": "08:05",
+       "result": "entry",
+       "reason": "",
+       "entries": [
+        {
+         "in": "08:25",
+         "out": "09:01",
+         "done": true,
+         "why": "損切り",
+         "pnl": {
+          "C": -3518
+         },
+         "why_acct": {
+          "C": "損切り"
+         }
+        }
+       ]
       }
      ]
     }
    }
   }
  ],
- "trades": [],
+ "trades": [
+  {
+   "date": "2026-12-01",
+   "sym": "日経",
+   "kind": "通常",
+   "name": "売りA",
+   "in": "08:25",
+   "done": true,
+   "pnl": {
+    "C": -3518
+   }
+  }
+ ],
  "health": {
-  "built": 1796048694.150903,
+  "built": 1796091416.402901,
   "market": true,
   "traders": {
    "日経": {
-    "updated_jst": "2026.11.30 23:24",
-    "plan_date": "2026-11-30",
-    "expires": "2026-12-01 00:00",
-    "cands": "2",
+    "updated_jst": "2026.12.01 11:16",
+    "plan_date": "2026-12-01",
+    "expires": "2026-12-02 00:00",
+    "cands": "1",
     "halt_day": "0",
     "line": "1",
     "algo": "1",
     "webhook": "1",
-    "balance": "1000000"
+    "balance": "996482"
    },
    "DAX": {
-    "updated_jst": "2026.11.30 23:24",
+    "updated_jst": "2026.12.01 11:16",
     "plan_date": "2026-11-30",
     "expires": "2026-12-01 00:00",
     "cands": "2",
     "halt_day": "0",
-    "line": "1",
+    "line": "0",
     "algo": "1",
     "webhook": "1",
-    "balance": "1000000"
+    "balance": "996482"
    },
    "金": {
-    "updated_jst": "2026.11.30 23:24",
+    "updated_jst": "2026.12.01 11:16",
     "plan_date": "2026-11-30",
     "expires": "2026-12-01 01:00",
     "cands": "1",
     "halt_day": "0",
     "line": "1",
     "algo": "1",
-    "webhook": "1",
-    "balance": "1000000"
+    "webhook": "0",
+    "balance": "996482"
    },
    "ダウ": {
-    "updated_jst": "2026.11.30 23:24",
+    "updated_jst": "2026.12.01 11:16",
     "plan_date": "2026-11-30",
     "expires": "2026-12-01 01:00",
     "cands": "2",
@@ -211,18 +263,19 @@
     "line": "1",
     "algo": "1",
     "webhook": "1",
-    "balance": "1000000"
+    "balance": "996482"
    },
    "ナス": {
-    "updated_jst": "2026.11.30 23:24",
+    "updated_jst": "2026.12.01 11:16",
     "plan_date": "2026-11-30",
     "expires": "2026-12-01 01:00",
     "cands": "1",
     "halt_day": "0",
     "line": "1",
+    "github": "1",
     "algo": "1",
     "webhook": "1",
-    "balance": "1000000"
+    "balance": "996482"
    }
   }
  }

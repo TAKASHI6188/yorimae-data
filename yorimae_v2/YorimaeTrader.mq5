@@ -6,7 +6,7 @@
 //| 約定・決済はCSVに記録し、Discordへ画像付きで送る。                 |
 //+------------------------------------------------------------------+
 #property strict
-#property version "1.30"
+#property version "1.32"
 #include <Trade\Trade.mqh>
 
 input double RiskYen      = 3000;    // 1回の損切り額（円）
@@ -63,14 +63,19 @@ void LoadWebhook()
    g_webhook=FileReadString(h); StringTrimLeft(g_webhook); StringTrimRight(g_webhook);
    FileClose(h);
 }
+void AddStr(uchar &dst[],string s)
+{
+   uchar t[]; int n=StringToCharArray(s,t,0,WHOLE_ARRAY,CP_UTF8);   // n は終わりの0を含む
+   if(n>1) ArrayCopy(dst,t,ArraySize(dst),0,n-1);
+}
 void Discord(string text,bool shot)
 {
    if(g_webhook=="") return;
    string boundary="----yorimae"+IntegerToString(GetTickCount());
-   uchar body[]; uchar tmp[];
+   uchar body[];
    string payload="{\"content\":\""+JsonEsc(text)+"\"}";
    string part1="--"+boundary+"\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n"+payload+"\r\n";
-   StringToCharArray(part1,tmp,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(tmp,ArraySize(tmp)-1); ArrayCopy(body,tmp,ArraySize(body));
+   AddStr(body,part1);
    if(shot)
    {
       string fn=Dir()+"shot.png";
@@ -83,16 +88,20 @@ void Discord(string text,bool shot)
          {
             uchar img[]; FileReadArray(h,img); FileClose(h);
             string p2="--"+boundary+"\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"chart.png\"\r\nContent-Type: image/png\r\n\r\n";
-            StringToCharArray(p2,tmp,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(tmp,ArraySize(tmp)-1); ArrayCopy(body,tmp,ArraySize(body));
+            AddStr(body,p2);
             ArrayCopy(body,img,ArraySize(body));
-            StringToCharArray("\r\n",tmp,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(tmp,ArraySize(tmp)-1); ArrayCopy(body,tmp,ArraySize(body));
+            AddStr(body,"\r\n");
          }
       }
    }
-   StringToCharArray("--"+boundary+"--\r\n",tmp,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(tmp,ArraySize(tmp)-1); ArrayCopy(body,tmp,ArraySize(body));
+   AddStr(body,"--"+boundary+"--\r\n");
    uchar res[]; string rh;
    int code=WebRequest("POST",g_webhook,"Content-Type: multipart/form-data; boundary="+boundary+"\r\n",8000,body,res,rh);
-   if(code<200 || code>=300) Log("-","DISCORD_NG",0,0,0,0,"code="+IntegerToString(code)+" err="+IntegerToString(GetLastError()));
+   if(code<200 || code>=300)
+   {
+      string rb=CharArrayToString(res,0,WHOLE_ARRAY,CP_UTF8); StringReplace(rb,",",";"); StringReplace(rb,"\n"," ");
+      Log("-","DISCORD_NG",0,0,0,0,"code="+IntegerToString(code)+" err="+IntegerToString(GetLastError())+" len="+IntegerToString(ArraySize(body))+" "+StringSubstr(rb,0,160));
+   }
 }
 //──────── LINE（トラブルだけ）────────
 // 鍵：yorimae\line_token.txt。クラウドの予約は yorimae\line_queue.txt（UTF-8）に文を置く → ここで送って消す
@@ -159,7 +168,7 @@ int GhPut(string tok,string path,uchar &data[])
    int code=WebRequest("PUT","https://api.github.com/repos/TAKASHI6188/yorimae-data/contents/"+path,hd,20000,body,res,rh);
    if(code==409 || code==422){ Sleep(1500); sha=GhSha(tok,path);   // 古いshaのときはもう1回
       js="{\"message\":\"MT5から公開 "+path+"\",\"branch\":\"main\",\"content\":\""+c+"\""+(sha!=""?",\"sha\":\""+sha+"\"":"")+"}";
-      StringToCharArray(js,body,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(body,ArraySize(body)-1);
+      ArrayFree(body); StringToCharArray(js,body,0,WHOLE_ARRAY,CP_UTF8); ArrayResize(body,ArraySize(body)-1);
       code=WebRequest("PUT","https://api.github.com/repos/TAKASHI6188/yorimae-data/contents/"+path,hd,20000,body,res,rh); }
    return code;
 }
@@ -334,7 +343,15 @@ int OnInit()
    return INIT_SUCCEEDED;
 }
 void OnDeinit(const int r){ EventKillTimer(); Log("-","STOP",0,0,0,0,"reason="+IntegerToString(r)); }
-void OnTimer(){ LoadWebhook(); LoadPlan(); DayCheck(); ForceClose(); if(QueueOwner()){ LineQueue(); Publish(); } Heartbeat(); }
+void DiscordTest()
+{
+   string f="yorimae\\discord_test.txt";
+   if(!FileIsExist(f)) return;
+   FileDelete(f);
+   Discord("🔧【寄り前マップ】通知のテストです（MT5から）",true);
+   Log("-","DISCORD_TEST",0,0,0,0,"sent");
+}
+void OnTimer(){ LoadWebhook(); LoadPlan(); DayCheck(); ForceClose(); if(QueueOwner()){ LineQueue(); Publish(); DiscordTest(); } Heartbeat(); }
 
 void Heartbeat()
 {
