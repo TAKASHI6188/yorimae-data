@@ -1,6 +1,6 @@
 {
  "start": 1000000,
- "updated": "2026-12-02 06:24",
+ "updated": "2026-12-02 14:55",
  "challenge_account": "C",
  "accounts": {
   "C": "デモ口座（100万円）"
@@ -119,6 +119,22 @@
      "sym": "ナスダック",
      "kind": "通常",
      "label": "B",
+     "side": "買い",
+     "status": "miss",
+     "reason": "未到達",
+     "acct": {}
+    }
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "market": "",
+   "note": "",
+   "items": [
+    {
+     "sym": "日経",
+     "kind": "通常",
+     "label": "A",
      "side": "買い",
      "status": "miss",
      "reason": "未到達",
